@@ -154,9 +154,10 @@ class Settings:
 
     lake_mode: LakeMode
     local_lake_dir: Path
-    r2_endpoint_url: str | None = None
-    r2_access_key_id: str | None = None
-    # repr=False : la clé secrète ne doit jamais s'afficher dans un log ou un notebook.
+    # repr=False : identifiants et URL de connexion ne doivent jamais s'afficher dans un log
+    # ou dans la sortie d'un notebook (qui finit souvent sur GitHub).
+    r2_endpoint_url: str | None = field(default=None, repr=False)
+    r2_access_key_id: str | None = field(default=None, repr=False)
     r2_secret_access_key: str | None = field(default=None, repr=False)
     r2_bucket: str | None = None
 

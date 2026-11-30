@@ -81,9 +81,14 @@ def test_invalid_lake_mode_fails(monkeypatch: pytest.MonkeyPatch) -> None:
         config.load_settings()
 
 
-def test_secret_is_hidden_from_repr(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_credentials_are_hidden_from_repr(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("R2_SECRET_ACCESS_KEY", "super-secret")
-    assert "super-secret" not in repr(config.load_settings())
+    monkeypatch.setenv("R2_ACCESS_KEY_ID", "key-id-123")
+    monkeypatch.setenv("R2_ENDPOINT_URL", "https://account-456.r2.cloudflarestorage.com")
+    shown = repr(config.load_settings())
+    assert "super-secret" not in shown
+    assert "key-id-123" not in shown
+    assert "account-456" not in shown
 
 
 class _FakeUserdata:

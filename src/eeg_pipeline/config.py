@@ -10,13 +10,17 @@ Rien n'est lu à l'import : il faut appeler ``load_settings()`` explicitement.
 
 from __future__ import annotations
 
+import logging
 import os
 from dataclasses import dataclass, field
+from getpass import getpass
 from pathlib import Path
 from types import ModuleType
 from typing import Literal
 
 from dotenv import dotenv_values, find_dotenv
+
+logger = logging.getLogger(__name__)
 
 # --- Signal EEG (casque Emotiv EPOC du dataset STEW) ---
 
@@ -140,6 +144,10 @@ R2_KEYS: tuple[str, ...] = (
 SETTINGS_KEYS: tuple[str, ...] = ("LAKE_MODE", "LOCAL_LAKE_DIR", *R2_KEYS)
 
 
+# Passe à False dès qu'une lecture de secret Colab expire, pour toute la session.
+_colab_secrets_reachable = True
+
+
 @dataclass(frozen=True)
 class Settings:
     """Paramètres d'exécution : où se trouve le data lake et comment s'y connecter."""
@@ -171,6 +179,16 @@ def load_settings(env_file: Path | None = None) -> Settings:
     )
 
 
+def prompt_missing_secrets() -> None:
+    """Demande les variables R2 introuvables et les place dans l'environnement du processus."""
+    values = _read_values(None)
+    os.environ["LAKE_MODE"] = values.get("LAKE_MODE", "r2")
+    for key in R2_KEYS:
+        if key not in values:
+            # getpass : la valeur saisie ne s'affiche pas et n'est pas gardée dans le notebook.
+            os.environ[key] = getpass(f"{key} : ").strip()
+
+
 def _resolve_lake_mode(raw_mode: str | None) -> LakeMode:
     """Valide LAKE_MODE ; par défaut r2 sur Colab, local ailleurs."""
     # Sur Colab, le disque du runtime est effacé à la déconnexion : R2 par défaut évite
@@ -197,13 +215,20 @@ def _read_values(env_file: Path | None) -> dict[str, str]:
 
 
 def _read_colab_secret(key: str) -> str | None:
-    """Lit un secret Colab, ou renvoie None hors Colab ou si le secret n'existe pas."""
+    """Lit un secret Colab, ou renvoie None hors Colab ou si le secret est inaccessible."""
+    global _colab_secrets_reachable
     userdata = _colab_userdata()
-    if userdata is None:
+    if userdata is None or not _colab_secrets_reachable:
         return None
     try:
         return userdata.get(key)
     except (userdata.SecretNotFoundError, userdata.NotebookAccessError):
+        return None
+    except userdata.TimeoutException:
+        # Runtime piloté hors de l'interface Colab (ex. extension VS Code) : les secrets
+        # n'y sont pas servis. On n'insiste pas, chaque tentative coûte un long délai.
+        _colab_secrets_reachable = False
+        logger.warning("Secrets Colab inaccessibles : utiliser config.prompt_missing_secrets()")
         return None
 
 

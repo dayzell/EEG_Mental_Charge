@@ -84,3 +84,42 @@ def test_invalid_lake_mode_fails(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_secret_is_hidden_from_repr(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("R2_SECRET_ACCESS_KEY", "super-secret")
     assert "super-secret" not in repr(config.load_settings())
+
+
+class _FakeUserdata:
+    """Imite google.colab.userdata quand le runtime est piloté hors de l'interface Colab."""
+
+    class SecretNotFoundError(Exception): ...
+
+    class NotebookAccessError(Exception): ...
+
+    class TimeoutException(Exception): ...
+
+    calls = 0
+
+    @classmethod
+    def get(cls, key: str) -> str:
+        cls.calls += 1
+        raise cls.TimeoutException(key)
+
+
+def test_colab_secret_timeout_is_tried_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    _FakeUserdata.calls = 0
+    monkeypatch.setattr(config, "_colab_userdata", lambda: _FakeUserdata)
+    monkeypatch.setattr(config, "_colab_secrets_reachable", True)
+    monkeypatch.setenv("LAKE_MODE", "local")
+    assert config.load_settings().lake_mode == "local"
+    assert _FakeUserdata.calls == 1
+
+
+def test_prompt_missing_secrets_fills_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(config, "getpass", lambda prompt: f"value-{prompt.split()[0]}")
+    # Valeurs vides : comptent comme absentes, et monkeypatch nettoiera après le test.
+    for key in config.SETTINGS_KEYS:
+        monkeypatch.setenv(key, "")
+    monkeypatch.setenv("R2_BUCKET", "eeg-mental-charge")
+    config.prompt_missing_secrets()
+    settings = config.load_settings()
+    assert settings.lake_mode == "r2"
+    assert settings.r2_bucket == "eeg-mental-charge"
+    assert settings.r2_access_key_id == "value-R2_ACCESS_KEY_ID"

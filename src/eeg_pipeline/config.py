@@ -167,6 +167,12 @@ def load_settings(env_file: Path | None = None) -> Settings:
     lake_mode = _resolve_lake_mode(values.get("LAKE_MODE"))
     if lake_mode == "r2":
         missing = [key for key in R2_KEYS if key not in values]
+        # Sur Colab piloté depuis VS Code, les secrets sont inaccessibles : on les demande
+        # plutôt que d'échouer, quelle que soit la version de la cellule qui appelle.
+        if missing and _colab_userdata() is not None:
+            prompt_missing_secrets()
+            values = _read_values(env_file)
+            missing = [key for key in R2_KEYS if key not in values]
         if missing:
             raise ValueError(f"LAKE_MODE=r2 mais variables manquantes : {', '.join(missing)}")
     return Settings(

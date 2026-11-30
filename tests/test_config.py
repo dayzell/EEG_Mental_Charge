@@ -123,3 +123,16 @@ def test_prompt_missing_secrets_fills_environment(monkeypatch: pytest.MonkeyPatc
     assert settings.lake_mode == "r2"
     assert settings.r2_bucket == "eeg-mental-charge"
     assert settings.r2_access_key_id == "value-R2_ACCESS_KEY_ID"
+
+
+def test_load_settings_prompts_on_colab_when_secrets_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(config, "_colab_userdata", lambda: _FakeUserdata)
+    monkeypatch.setattr(config, "_colab_secrets_reachable", False)
+    monkeypatch.setattr(config, "getpass", lambda prompt: f"value-{prompt.split()[0]}")
+    for key in config.SETTINGS_KEYS:
+        monkeypatch.setenv(key, "")
+    settings = config.load_settings()
+    assert settings.lake_mode == "r2"
+    assert settings.r2_bucket == "value-R2_BUCKET"

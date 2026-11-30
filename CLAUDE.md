@@ -13,7 +13,7 @@ Projet étudiant réalisé pour le cours **« Data dans le Cloud »**. L'évalua
 Contraintes générales :
 - tout s'exécute dans le cloud, avec des **services gratuits uniquement** ;
 - langage : **Python** ;
-- exécution sur **Google Colab** (offre gratuite, runtime CPU), piloté depuis VS Code via l'extension Colab.
+- exécution sur **Google Colab** (offre gratuite, runtime CPU), utilisé **dans le navigateur** (colab.research.google.com), notebooks ouverts depuis GitHub.
 
 ## 2. Le besoin
 
@@ -76,7 +76,7 @@ Le simulateur publiera dans **Kafka (Aiven, offre gratuite)** au lieu d'écrire 
 | Rôle | Outil | Statut |
 |---|---|---|
 | Écriture du code | VS Code + Claude Code | MVP |
-| Exécution | Google Colab (runtime CPU) via l'extension VS Code | MVP |
+| Exécution | Google Colab dans le navigateur (runtime CPU) | MVP |
 | Transport du code vers Colab | GitHub (`git clone` + `pip install -e`) | MVP |
 | Data lake | Cloudflare R2 (compatible S3, 10 Go gratuits) | MVP |
 | Traitement | PySpark sur Colab | MVP |
@@ -209,7 +209,8 @@ Rôle : imiter des casques qui émettent en direct.
 
 ## Environnement d'exécution
 
-- Le code est écrit dans VS Code et exécuté sur un **runtime Colab** via l'extension Colab.
+- Le code est écrit dans VS Code puis poussé sur GitHub ; il est exécuté dans **Colab, dans le navigateur**, notebooks ouverts depuis GitHub.
+- Les secrets (R2, Kaggle) sont déclarés dans l'onglet « Secrets » de Colab ; les modifications faites dans Colab ne reviennent pas dans le dépôt (copie Drive) : tout changement de code passe par VS Code + `git push`.
 - **Le runtime Colab ne voit pas les fichiers locaux** : le code y arrive par GitHub, les données par R2.
 - **PySpark ne tourne que sur Colab.** Ne jamais lancer Spark en local ; pour le code Spark, fournir une cellule de notebook prête à exécuter sur un petit échantillon.
 - Le code non Spark doit aussi fonctionner en local avec `LAKE_MODE=local`.
@@ -306,6 +307,8 @@ pytest                      # tests hors Spark
 Première cellule de chaque notebook Colab :
 
 ```python
-!git clone https://github.com/<utilisateur>/eeg-workload.git
+!git clone https://github.com/dayzell/EEG_Mental_Charge.git eeg-workload  # ou git pull s'il existe
 %pip install -q -e eeg-workload
 ```
+
+Ouvrir un notebook : `https://colab.research.google.com/github/dayzell/EEG_Mental_Charge/blob/main/notebooks/<notebook>.ipynb`

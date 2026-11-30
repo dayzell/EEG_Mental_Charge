@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eeg-pipeline"
+version = "0.1.0"
+description = "Détecteur de surcharge mentale en temps réel à partir de l'EEG (dataset STEW)"
+readme = "CLAUDE.md"
+requires-python = ">=3.10"
+# Bornes basses seulement : sur Colab, les versions déjà installées sont conservées.
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.0",
+    "scipy>=1.11",
+    "boto3>=1.34",
+    "python-dotenv>=1.0",
+    "scikit-learn>=1.3",
+    "lightgbm>=4.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

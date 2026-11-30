@@ -1,0 +1,13 @@
+# Secrets
+.env
+
+# Data lake local (contient aussi la copie locale des fichiers STEW)
+lake/
+
+# Python
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/

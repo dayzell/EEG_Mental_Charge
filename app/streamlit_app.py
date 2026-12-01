@@ -18,8 +18,20 @@ from eeg_pipeline.simulator import split_packets
 # Sujet de démo dont l'alerte se déclenche nettement pendant le test (AUC démo = 1,00).
 DEFAULT_SUBJECT = "sub27"
 
+# Le lecteur porte son propre en-tête (logo pensor) : on masque l'habillage Streamlit
+# (barre du haut, menu, décoration) et on resserre les marges de la page.
+CHROME_CSS = """
+<style>
+header[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecoration"],
+[data-testid="stStatusWidget"], footer { display: none !important; }
+[data-testid="stMainBlockContainer"], .block-container {
+  padding-top: 0.75rem !important; padding-bottom: 1rem !important; max-width: 1440px;
+}
+</style>
+"""
+
 st.set_page_config(
-    page_title="Détecteur de surcharge mentale",
+    page_title="pensor · Surcharge mentale",
     page_icon="🧠",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -79,12 +91,7 @@ def about(metadata: dict) -> None:
 
 def main() -> None:
     """Point d'entrée de la page."""
-    st.title("Détecteur de surcharge mentale en temps réel")
-    st.caption(
-        "EEG Emotiv EPOC · dataset STEW · pipeline R2 → Spark → LightGBM · "
-        "2 min 30 de repos puis 2 min 30 de test multitâche, "
-        "sur un sujet jamais vu à l'entraînement"
-    )
+    st.markdown(CHROME_CSS, unsafe_allow_html=True)
     try:
         _, metadata = load_model()
     except Exception as error:  # noqa: BLE001 — message clair plutôt qu'une trace brute

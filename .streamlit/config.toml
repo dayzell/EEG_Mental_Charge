@@ -1,5 +1,13 @@
-# Thème sombre imposé : le cerveau et les jauges sont dessinés pour un fond sombre.
+# Charte pensor : fond presque noir, accents violet et crème, angles carrés.
 [theme]
 base = "dark"
-backgroundColor = "#0e1117"
-primaryColor = "#ff9f1c"
+backgroundColor = "#07070b"
+secondaryBackgroundColor = "#0e0e14"
+textColor = "#f3efe9"
+primaryColor = "#9d8fd9"
+baseRadius = "none"
+borderColor = "#1f1f2a"
+
+[client]
+# Masque le menu Streamlit et le bouton « Deploy » pour les visiteurs.
+toolbarMode = "minimal"

@@ -2,93 +2,178 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Manrope:wght@300;400;500;600&family=Sora:wght@300;400;500;600&family=Space+Grotesk:wght@300;400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
 <style>
-  :root { --bg: #0e1117; --card: #161b26; --text: #e8eaf0; --muted: #8892b0; --accent: #ff9f1c; }
-  * { box-sizing: border-box; }
+  :root {
+    --bg: #07070b; --panel: #0e0e14; --panel-2: #13131b; --border: #1f1f2a; --border-strong: #2c2c3a;
+    --text: #f3efe9; --muted: #8b8a99; --lilac: #9d8fd9; --cream: #f4e3c3;
+    --amber: #e8a85c; --red: #ef5b5b;
+    --font: "Outfit", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; border-radius: 0 !important; }
   html, body { overflow-x: hidden; }
-  body { margin: 0; background: var(--bg); color: var(--text);
-         font-family: "Source Sans Pro", "Segoe UI", system-ui, sans-serif; }
-  .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 10px; }
-  button, select { background: var(--card); color: var(--text); border: 1px solid #2a3142;
-                   border-radius: 8px; padding: 8px 14px; font-size: 15px; cursor: pointer; }
-  button.primary { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 700; }
-  label { color: var(--muted); font-size: 14px; display: flex; gap: 6px; align-items: center; }
-  .stats { display: flex; gap: 22px; margin-left: auto; font-size: 15px; }
-  .stats b { font-size: 20px; color: var(--text); display: block; }
-  .stats span { color: var(--muted); font-size: 12px; }
-  .progress { height: 6px; background: #222838; border-radius: 3px; overflow: hidden; margin-bottom: 12px; }
-  .progress div { height: 100%; width: 0; background: var(--accent); transition: width 0.3s linear; }
-  .status { padding: 14px 20px; border-radius: 12px; font-size: 20px; font-weight: 600;
-            color: white; margin-bottom: 12px; transition: background 0.6s; }
-  .row { display: flex; flex-wrap: wrap; gap: 12px; }
-  .card { background: var(--card); border-radius: 12px; padding: 4px; margin-bottom: 12px; }
-  #brain { flex: 1.15 1 420px; height: 480px; }
-  .gauges { flex: 1 1 420px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .gauges > div { height: 234px; }
-  #signal { height: 330px; }
-  #timeline { height: 300px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font);
+         font-weight: 400; letter-spacing: 0.01em; -webkit-font-smoothing: antialiased; }
+
+  /* --- En-tête --- */
+  .topbar { display: flex; align-items: center; gap: 18px; padding: 12px 2px 14px;
+            border-bottom: 1px solid var(--border); }
+  .topbar img { height: 22px; display: block; }
+  .topbar .sep { width: 1px; height: 22px; background: var(--border-strong); }
+  .topbar .context { color: var(--text); font-size: 14px; }
+  .topbar .context span { color: var(--muted); }
+  .topbar .actions { margin-left: auto; display: flex; gap: 6px; position: relative; }
+  .icon-btn { width: 34px; height: 34px; display: grid; place-items: center; background: transparent;
+              border: 1px solid transparent; color: var(--muted); cursor: pointer; padding: 0; }
+  .icon-btn:hover { border-color: var(--border-strong); color: var(--text); }
+  .icon-btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+  .menu { position: absolute; right: 40px; top: 40px; z-index: 10; background: var(--panel-2);
+          border: 1px solid var(--border-strong); padding: 12px; width: 250px; display: none; }
+  .menu.open { display: block; }
+  .menu h4 { margin: 0 0 8px; font-size: 11px; font-weight: 500; letter-spacing: 0.12em;
+             text-transform: uppercase; color: var(--muted); }
+  .menu label { display: flex; align-items: center; gap: 10px; padding: 7px 6px; cursor: pointer; font-size: 15px; }
+  .menu label:hover { background: rgba(255,255,255,0.04); }
+  .menu input { accent-color: var(--lilac); }
+  .toast { position: fixed; top: 14px; right: 14px; background: var(--panel-2); border: 1px solid var(--border-strong);
+           padding: 8px 14px; font-size: 13px; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+
+  /* --- Titre --- */
+  h1 { font-size: 34px; font-weight: 500; margin: 22px 0 4px; letter-spacing: -0.01em; }
+  .subtitle { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+
+  /* --- Commandes --- */
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 14px; }
+  .controls .group { display: flex; align-items: center; gap: 10px; }
+  .controls .vsep { width: 1px; height: 26px; background: var(--border); }
+  .controls .label { color: var(--muted); font-size: 14px; }
+  select { appearance: none; background: var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238b8a99' fill='none' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 10px center;
+           color: var(--text); border: 1px solid var(--border-strong); padding: 7px 30px 7px 12px;
+           font: inherit; font-size: 14px; cursor: pointer; }
+  select:hover { border-color: #3d3d50; }
+  .btn { font: inherit; font-size: 14px; padding: 8px 16px; cursor: pointer; display: inline-flex;
+         align-items: center; gap: 8px; border: 1px solid transparent; background: transparent; color: var(--text); }
+  .btn.primary { background: var(--text); color: #0b0b10; font-weight: 500; min-width: 118px; justify-content: center; }
+  .btn.primary:hover { background: #ffffff; }
+  .btn.ghost:hover { border-color: var(--border-strong); }
+  .stats { margin-left: auto; display: flex; gap: 26px; padding-left: 22px; border-left: 1px solid var(--border); }
+  .stats div span { display: block; color: var(--muted); font-size: 12px; margin-bottom: 3px; }
+  .stats div b { font-size: 19px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+  /* --- Bandeau d'état --- */
+  .status { background: var(--panel); border: 1px solid var(--border); border-left: 3px solid var(--muted);
+            padding: 14px 18px 12px; margin-bottom: 14px; transition: border-color 0.5s; }
+  .status .text { display: flex; align-items: center; gap: 12px; font-size: 17px; }
+  .status .phase { margin-left: auto; color: var(--muted); font-size: 14px; }
+  .status .phase b { color: var(--text); font-weight: 500; margin-left: 6px; }
+  .status .dot { width: 8px; height: 8px; background: var(--muted); transition: background 0.5s; }
+  .status .track { height: 2px; background: var(--border); margin-top: 12px; overflow: hidden; }
+  .status .track div { height: 100%; width: 0; background: var(--cream); transition: width 0.3s linear; }
+
+  /* --- Panneaux --- */
+  .row { display: flex; flex-wrap: wrap; gap: 14px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); margin-bottom: 14px; position: relative; }
+  .panel .title { position: absolute; top: 14px; left: 18px; font-size: 15px; z-index: 1; pointer-events: none; }
+  .gauges { flex: 1 1 440px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .gauges .panel { height: 228px; margin-bottom: 0; }
+  .chart { position: absolute; inset: 0; }
 </style>
 </head>
 <body>
+<div class="topbar">
+  <img src="__LOGO__" alt="pensor">
+  <div class="sep"></div>
+  <div class="context">Surcharge mentale <span>— Monitoring en temps réel</span></div>
+  <div class="actions">
+    <button class="icon-btn" id="share" title="Copier le lien de la démo">
+      <svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"/></svg>
+    </button>
+    <button class="icon-btn" id="settings" title="Police d'affichage">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+    <button class="icon-btn" id="fullscreen" title="Plein écran">
+      <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+    <div class="menu" id="font-menu"><h4>Police</h4><div id="font-list"></div></div>
+  </div>
+</div>
+
+<h1>Détecteur de surcharge mentale en temps réel</h1>
+<div class="subtitle">EEG · Analyse de la charge cognitive et de l'engagement · sujet jamais vu à l'entraînement</div>
+
 <div class="controls">
-  <label>Sujet
-    <select id="subject" title="Sujets de démo, jamais vus à l'entraînement"></select>
-  </label>
-  <button id="play" class="primary">▶ Démarrer</button>
-  <button id="reset">⟲ Recommencer</button>
-  <label>Vitesse
+  <div class="group"><span class="label">Sujet</span><select id="subject"></select></div>
+  <div class="vsep"></div>
+  <div class="group">
+    <button class="btn primary" id="play">▶ Démarrer</button>
+    <button class="btn ghost" id="reset">⟲ Recommencer</button>
+  </div>
+  <div class="vsep"></div>
+  <div class="group"><span class="label">Vitesse</span>
     <select id="speed">
-      <option value="1">×1 (temps réel)</option>
-      <option value="5" selected>×5</option>
-      <option value="10">×10</option>
-      <option value="20">×20</option>
+      <option value="1">×1</option><option value="5" selected>×5</option>
+      <option value="10">×10</option><option value="20">×20</option>
     </select>
-  </label>
-  <label>Bande sur le cerveau
+  </div>
+  <div class="vsep"></div>
+  <div class="group"><span class="label">Bande de fréquence</span>
     <select id="band">
-      <option value="all">Toutes bandes (1–40 Hz)</option>
-      <option value="theta">Theta (4–8 Hz)</option>
-      <option value="alpha">Alpha (8–13 Hz)</option>
-      <option value="beta">Beta (13–30 Hz)</option>
+      <option value="all">Toutes bandes (1 – 40 Hz)</option>
+      <option value="theta">Theta (4 – 8 Hz)</option>
+      <option value="alpha">Alpha (8 – 13 Hz)</option>
+      <option value="beta">Beta (13 – 30 Hz)</option>
     </select>
-  </label>
+  </div>
   <div class="stats">
-    <div><span>Temps</span><b id="clock">00:00</b></div>
-    <div><span>Phase</span><b id="phase">—</b></div>
-    <div><span>Paquets reçus</span><b id="packets">0</b></div>
-    <div><span>Fenêtres analysées</span><b id="windows">0</b></div>
+    <div><span>Temps</span><b id="clock">00:00 / 05:00</b></div>
+    <div><span>Paquets reçus</span><b id="packets">0 / 300</b></div>
+    <div><span>Fenêtres</span><b id="windows">0</b></div>
   </div>
 </div>
-<div class="progress"><div id="bar"></div></div>
-<div id="status" class="status"></div>
+
+<div class="status" id="status">
+  <div class="text"><div class="dot" id="status-dot"></div><span id="status-text"></span>
+    <span class="phase">Phase <b id="phase">—</b></span></div>
+  <div class="track"><div id="bar"></div></div>
+</div>
+
 <div class="row">
-  <div id="brain" class="card"></div>
+  <div class="panel" id="brain-panel" style="flex: 1.25 1 440px; height: 470px;">
+    <div class="title">Activité cérébrale en direct</div><div class="chart" id="brain"></div>
+  </div>
   <div class="gauges">
-    <div id="g_load" class="card"></div>
-    <div id="g_smooth" class="card"></div>
-    <div id="g_theta" class="card"></div>
-    <div id="g_engagement" class="card"></div>
+    <div class="panel"><div class="title">Charge instantanée</div><div class="chart" id="g_load"></div></div>
+    <div class="panel"><div class="title">Charge lissée (30 s)</div><div class="chart" id="g_smooth"></div></div>
+    <div class="panel"><div class="title">Theta frontal / Alpha postérieur</div><div class="chart" id="g_theta"></div></div>
+    <div class="panel"><div class="title">Indice d'engagement β/(α+θ)</div><div class="chart" id="g_engagement"></div></div>
   </div>
 </div>
-<div id="signal" class="card"></div>
-<div id="timeline" class="card"></div>
+<div class="panel" style="height: 320px;"><div class="title">Signal EEG reçu · filtré 1 – 40 Hz</div><div class="chart" id="signal"></div></div>
+<div class="panel" style="height: 310px;"><div class="title">Indice de charge mentale</div><div class="chart" id="timeline"></div></div>
+<div class="toast" id="toast"></div>
 
 <script>
 const D = __PAYLOAD__;
 const N = D.times.length;
 const C = D.channels.length;
-const COLOR = { green: "#2ecc71", orange: "#f39c12", red: "#e74c3c", text: "#e8eaf0", idle: "#3a3f5c" };
-// Sombre au repos, s'illumine (orange puis jaune) quand l'activité monte.
-const BRAIN_SCALE = [[0, "#0b1d3a"], [0.35, "#1f4e8c"], [0.5, "#3a3f5c"],
-                     [0.7, "#e4572e"], [0.85, "#ff9f1c"], [1, "#ffe66d"]];
+const COLOR = { text: "#f3efe9", muted: "#8b8a99", lilac: "#9d8fd9", cream: "#f4e3c3",
+                amber: "#e8a85c", red: "#ef5b5b", panel: "#0e0e14", line: "#5d5c6b" };
+// Presque noir au calme, puis violet et crème quand l'activité monte (charte pensor).
+const BRAIN_SCALE = [[0, "#0b0a10"], [0.4, "#17151f"], [0.58, "#3b3163"],
+                     [0.76, "#8e7cd0"], [0.9, "#dccbef"], [1, "#f8ead2"]];
+const FONTS = ["Outfit", "Manrope", "Sora", "Space Grotesk", "Plus Jakarta Sans"];
 const Z_RANGE = 2.0;        // échelle de couleur du cerveau, en écarts-types
 const GRID = 70;            // résolution de la carte interpolée
 const IDW_POWER = 2.5;      // inverse de la distance : plus grand = taches plus nettes
-const BRAIN_FPS = 15;       // le cerveau est redessiné en continu, mais sans saturer le CPU
+const BRAIN_FPS = 15;       // le cerveau est redessiné en continu, sans saturer le CPU
 const BLEND_PACKETS = 0.35; // fondu d'une seconde à la suivante sur ce tiers de paquet
 const PLOT_CONFIG = { displayModeBar: false, responsive: true };
 const SMOOTH = { duration: 400, easing: "cubic-in-out" };
+let fontFamily = FONTS[0];
 
 // --- Carte interpolée : poids calculés une seule fois -----------------------------
 const xs = Array.from({ length: GRID }, (_, i) => -1.05 + (2.1 * i) / (GRID - 1));
@@ -129,78 +214,99 @@ const predCount = D.times.map(t => D.predictions.filter(p => p.t <= t).length);
 
 function baseLayout(extra) {
   return Object.assign({
-    margin: { l: 10, r: 10, t: 40, b: 10 }, paper_bgcolor: "rgba(0,0,0,0)",
-    plot_bgcolor: "rgba(0,0,0,0)", font: { color: COLOR.text }, uirevision: "live",
+    margin: { l: 14, r: 14, t: 44, b: 14 }, paper_bgcolor: "rgba(0,0,0,0)",
+    plot_bgcolor: "rgba(0,0,0,0)", font: { color: COLOR.text, family: fontFamily }, uirevision: "live",
   }, extra);
 }
 const fmtTime = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const mix = (a, b, t) => {
+  const pa = a.match(/\w\w/g).map(h => parseInt(h, 16)), pb = b.match(/\w\w/g).map(h => parseInt(h, 16));
+  return `rgb(${pa.map((v, i) => Math.round(v + (pb[i] - v) * t)).join(",")})`;
+};
 
 // --- Cerveau ----------------------------------------------------------------------
+const HEAD = { color: COLOR.line, width: 2 };
 const HEAD_SHAPES = [
-  // Trait épais couleur carte : masque l'escalier des pixels au bord de la carte.
-  { type: "circle", x0: -1.045, y0: -1.045, x1: 1.045, y1: 1.045, line: { color: "#161b26", width: 14 } },
-  { type: "circle", x0: -1, y0: -1, x1: 1, y1: 1, line: { color: "#8892b0", width: 3 } },
-  { type: "path", path: "M -0.12 0.99 L 0 1.13 L 0.12 0.99", line: { color: "#8892b0", width: 3 } },
-  { type: "path", path: "M -1 0.15 Q -1.12 0 -1 -0.15", line: { color: "#8892b0", width: 3 } },
-  { type: "path", path: "M 1 0.15 Q 1.12 0 1 -0.15", line: { color: "#8892b0", width: 3 } },
-  { type: "path", path: "M 0 0.95 Q -0.04 0.5 0 0 Q 0.04 -0.5 0 -0.95",
-    line: { color: "rgba(232,234,240,0.35)", width: 2, dash: "dot" } },
+  // Trait épais couleur du panneau : masque l'escalier des pixels au bord de la carte.
+  { type: "circle", x0: -1.045, y0: -1.045, x1: 1.045, y1: 1.045, line: { color: COLOR.panel, width: 14 } },
+  { type: "circle", x0: -1, y0: -1, x1: 1, y1: 1, line: HEAD },
+  { type: "path", path: "M -0.12 0.99 L 0 1.13 L 0.12 0.99", line: HEAD },
+  { type: "path", path: "M -1 0.15 Q -1.11 0 -1 -0.15", line: HEAD },
+  { type: "path", path: "M 1 0.15 Q 1.11 0 1 -0.15", line: HEAD },
+  { type: "line", x0: 0, y0: 0.99, x1: 0, y1: -0.99, line: { color: "rgba(243,239,233,0.18)", width: 1 } },
 ];
 const ex = D.electrodes.map(p => p[0]), ey = D.electrodes.map(p => p[1]);
-const brainAxis = { visible: false, range: [-1.2, 1.2], fixedrange: true };
-const brainLayout = baseLayout({
-  title: { text: "Activité cérébrale en direct", x: 0.5 }, shapes: HEAD_SHAPES,
-  showlegend: false, xaxis: brainAxis, yaxis: Object.assign({ scaleanchor: "x" }, brainAxis),
-});
+// constrain « domain » : le rapport 1:1 rétrécit la zone de tracé au lieu d'élargir les axes.
+const brainAxis = () => ({ visible: false, range: [-1.25, 1.25], fixedrange: true, constrain: "domain" });
 function renderBrain(activity) {
   const scaled = activity.map(v => Math.min(1, Math.max(0, (v + Z_RANGE) / (2 * Z_RANGE))));
   Plotly.react("brain", [
     { type: "heatmap", x: xs, y: xs, z: scalpMap(activity), zmin: -Z_RANGE, zmax: Z_RANGE,
       zsmooth: "best", colorscale: BRAIN_SCALE, hoverinfo: "skip",
-      colorbar: { title: { text: "activité" }, thickness: 10, len: 0.7, tickvals: [] } },
+      colorbar: { title: { text: "Activité" }, thickness: 8, len: 0.62, outlinewidth: 0,
+                  tickvals: [-Z_RANGE, Z_RANGE], ticktext: ["Faible", "Élevée"] } },
     // Halo : grossit avec l'activité, c'est ce qui donne l'effet de pulsation.
     { type: "scatter", x: ex, y: ey, mode: "markers", hoverinfo: "skip",
-      marker: { size: scaled.map(s => 18 + 34 * s), color: activity, cmin: -Z_RANGE, cmax: Z_RANGE,
-                colorscale: BRAIN_SCALE, opacity: 0.45 } },
+      marker: { size: scaled.map(s => 14 + 30 * s), color: activity, cmin: -Z_RANGE, cmax: Z_RANGE,
+                colorscale: BRAIN_SCALE, opacity: 0.35, line: { width: 0 } } },
+    { type: "scatter", x: ex, y: ey, mode: "markers", hoverinfo: "skip",
+      marker: { size: 24, symbol: "circle-open", color: "rgba(243,239,233,0.35)", line: { width: 1 } } },
     { type: "scatter", x: ex, y: ey, mode: "markers+text", text: D.channels,
-      textposition: "top center", textfont: { size: 11, color: COLOR.text },
-      marker: { size: 11, color: "#fff", line: { color: "#0b1d3a", width: 2 } },
-      customdata: activity, hovertemplate: "%{text} : %{customdata:+.1f} σ<extra></extra>" },
-  ], brainLayout, PLOT_CONFIG);
+      textposition: "top center", textfont: { size: 10, color: COLOR.text },
+      marker: { size: 7, color: COLOR.text }, customdata: activity,
+      hovertemplate: "%{text} : %{customdata:+.1f} σ<extra></extra>" },
+  ], baseLayout({ shapes: HEAD_SHAPES, showlegend: false, margin: { l: 10, r: 10, t: 46, b: 10 },
+                  // Pas de uirevision ici : un premier rendu avant mise en page figerait des axes faux.
+                  uirevision: undefined,
+                  xaxis: brainAxis(), yaxis: Object.assign({ scaleanchor: "x" }, brainAxis()) }), PLOT_CONFIG);
 }
 
 // --- Jauges -----------------------------------------------------------------------
+// Les zones de surcharge restent visibles sous l'arc : normale, élevée, surcharge.
 const LOAD_STEPS = [
-  { range: [0, D.thresholds.off], color: COLOR.green },
-  { range: [D.thresholds.off, D.thresholds.on], color: COLOR.orange },
-  { range: [D.thresholds.on, 1], color: COLOR.red },
+  { range: [0, D.thresholds.off], color: "rgba(157,143,217,0.10)" },
+  { range: [D.thresholds.off, D.thresholds.on], color: "rgba(232,168,92,0.30)" },
+  { range: [D.thresholds.on, 1], color: "rgba(239,91,91,0.42)" },
 ];
-function renderGauge(id, value, title, range, steps) {
+function loadColor(v) {
+  if (v >= D.thresholds.on) return COLOR.red;
+  if (v >= D.thresholds.off) return mix(COLOR.cream, COLOR.amber, (v - D.thresholds.off) / (D.thresholds.on - D.thresholds.off));
+  return mix(COLOR.lilac, COLOR.cream, v / D.thresholds.off);
+}
+function renderGauge(id, value, range, isLoad) {
+  const t = value == null ? 0 : (value - range[0]) / (range[1] - range[0]);
+  const barColor = isLoad ? loadColor(value ?? 0) : mix(COLOR.lilac, COLOR.cream, Math.min(1, Math.max(0, t)));
   Plotly.react(id, [{
-    // Sans valeur : jauge vide, sans chiffre trompeur (0,00 ou −2,00).
+    // Sans valeur : jauge vide, sans chiffre trompeur.
     type: "indicator", mode: value == null ? "gauge" : "gauge+number", value: value ?? range[0],
-    number: { valueformat: ".2f", font: { size: 34 } }, title: { text: title, font: { size: 15 } },
-    gauge: { axis: { range: range, tickcolor: COLOR.text }, bar: { color: COLOR.text, thickness: 0.25 },
-             bgcolor: "rgba(255,255,255,0.05)", steps: steps || [] },
-  }], baseLayout({ margin: { l: 25, r: 25, t: 50, b: 5 }, transition: SMOOTH }), PLOT_CONFIG);
+    number: { valueformat: ".2f", font: { size: 38, family: fontFamily } },
+    gauge: {
+      shape: "angular", axis: { range: range, tickcolor: COLOR.muted, tickfont: { size: 11, color: COLOR.muted }, tickwidth: 1 },
+      bar: { color: barColor, thickness: 0.32 }, bgcolor: "#1a1a23", borderwidth: 0,
+      steps: isLoad ? LOAD_STEPS : [],
+      threshold: isLoad ? { line: { color: COLOR.red, width: 2 }, thickness: 0.9, value: D.thresholds.on } : undefined,
+    },
+  }], baseLayout({ margin: { l: 34, r: 34, t: 56, b: 10 }, transition: SMOOTH }), PLOT_CONFIG);
 }
 function renderGauges(k) {
   const p = k > 0 ? D.predictions[k - 1] : null;
-  renderGauge("g_load", p && p.load, "Charge instantanée", [0, 1], LOAD_STEPS);
-  renderGauge("g_smooth", p && p.smoothed, "Charge lissée (30 s)", [0, 1], LOAD_STEPS);
-  renderGauge("g_theta", p && p.theta_alpha, "Theta frontal / alpha postérieur", D.ranges.theta_alpha);
-  renderGauge("g_engagement", p && p.engagement, "Indice d'engagement β/(α+θ)", D.ranges.engagement);
+  renderGauge("g_load", p && p.load, [0, 1], true);
+  renderGauge("g_smooth", p && p.smoothed, [0, 1], true);
+  renderGauge("g_theta", p && p.theta_alpha, D.ranges.theta_alpha, false);
+  renderGauge("g_engagement", p && p.engagement, D.ranges.engagement, false);
 }
 
 // --- Bande de signal --------------------------------------------------------------
 const SIGNAL_TRACE_HEIGHT = 0.45; // demi-hauteur d'une trace, en fraction de l'écart entre traces
 const SCALE_PERCENTILE = 0.98;    // amplitude de référence robuste aux pics isolés
+const signalAxisY = () => ({ tickvals: D.channels.map((_, c) => C - 1 - c), ticktext: D.channels, zeroline: false,
+                             gridcolor: "rgba(255,255,255,0.03)", fixedrange: true, range: [-0.8, C - 0.2],
+                             tickfont: { size: 10, color: COLOR.muted } });
 function renderSignalPlaceholder() {
   Plotly.react("signal", [], baseLayout({
-    title: { text: "Signal EEG reçu (filtré 1–40 Hz)", x: 0.01 },
     xaxis: { visible: false }, yaxis: { visible: false },
     annotations: [{ text: "Le signal du casque défilera ici dès le démarrage", showarrow: false,
-                    xref: "paper", yref: "paper", x: 0.5, y: 0.5, font: { size: 16, color: "#8892b0" } }],
+                    xref: "paper", yref: "paper", x: 0.5, y: 0.45, font: { size: 15, color: COLOR.muted } }],
   }), PLOT_CONFIG);
 }
 function renderSignal(i) {
@@ -213,14 +319,13 @@ function renderSignal(i) {
     const amplitude = (sorted[Math.floor(SCALE_PERCENTILE * (sorted.length - 1))] || 1) + 1e-6;
     const offset = C - 1 - c;
     return { type: "scattergl", x: times, y: chunk.map(v => SIGNAL_TRACE_HEIGHT * v / amplitude + offset),
-             mode: "lines", hoverinfo: "skip", line: { width: 1.2, color: `hsl(${(200 + 10 * c) % 360},70%,65%)` } };
+             mode: "lines", hoverinfo: "skip", line: { width: 1, color: mix("#c9bff2", "#7464b8", c / (C - 1)) } };
   });
   Plotly.react("signal", traces, baseLayout({
-    title: { text: "Signal EEG reçu (filtré 1–40 Hz)", x: 0.01 }, showlegend: false,
-    margin: { l: 50, r: 10, t: 40, b: 45 },
-    xaxis: { title: { text: "temps (s)" }, gridcolor: "rgba(255,255,255,0.08)" },
-    yaxis: { tickvals: D.channels.map((_, c) => C - 1 - c), ticktext: D.channels, zeroline: false,
-             gridcolor: "rgba(255,255,255,0.04)", fixedrange: true, range: [-0.8, C - 0.2] },
+    showlegend: false, margin: { l: 52, r: 14, t: 46, b: 42 },
+    xaxis: { title: { text: "temps (s)", font: { size: 12, color: COLOR.muted } }, gridcolor: "rgba(255,255,255,0.05)",
+             tickfont: { size: 11, color: COLOR.muted }, zeroline: false },
+    yaxis: signalAxisY(),
   }), PLOT_CONFIG);
 }
 
@@ -237,44 +342,45 @@ function alertSpans(preds) {
 function renderTimeline(k) {
   const preds = D.predictions.slice(0, k);
   const split = D.session_split_sec, total = D.total_sec;
-  const shapes = [
-    { type: "rect", xref: "x", yref: "paper", x0: 0, x1: split, y0: 0, y1: 1, fillcolor: "#1f4e8c", opacity: 0.12, line: { width: 0 } },
-    { type: "rect", xref: "x", yref: "paper", x0: split, x1: total, y0: 0, y1: 1, fillcolor: "#e4572e", opacity: 0.10, line: { width: 0 } },
-    ...alertSpans(preds).map(([a, b]) => ({ type: "rect", xref: "x", yref: "paper", x0: a, x1: b, y0: 0, y1: 1,
-                                            fillcolor: COLOR.red, opacity: 0.25, line: { width: 0 } })),
-    { type: "line", xref: "paper", x0: 0, x1: 1, y0: D.thresholds.on, y1: D.thresholds.on, line: { color: COLOR.red, dash: "dash", width: 1 } },
-    { type: "line", xref: "paper", x0: 0, x1: 1, y0: D.thresholds.off, y1: D.thresholds.off, line: { color: COLOR.orange, dash: "dash", width: 1 } },
-  ];
+  const band = (x0, x1, color, opacity) => ({ type: "rect", xref: "x", yref: "paper", x0, x1, y0: 0, y1: 1,
+                                                 fillcolor: color, opacity, line: { width: 0 }, layer: "below" });
+  const level = (y, color) => ({ type: "line", xref: "paper", x0: 0, x1: 1, y0: y, y1: y,
+                                 line: { color, dash: "dot", width: 1 } });
   Plotly.react("timeline", [
     { type: "scatter", x: preds.map(p => p.t), y: preds.map(p => p.load), mode: "markers",
-      marker: { size: 6, color: "rgba(232,234,240,0.45)" }, name: "charge (fenêtre de 4 s)" },
+      marker: { size: 5, color: "rgba(157,143,217,0.55)" }, name: "Charge · fenêtre de 4 s" },
     { type: "scatter", x: preds.map(p => p.t), y: preds.map(p => p.smoothed), mode: "lines",
-      line: { width: 3, color: "#ff9f1c", shape: "spline" }, name: "charge lissée (30 s)" },
+      line: { width: 2.5, color: COLOR.cream, shape: "spline" }, name: "Charge lissée · 30 s" },
   ], baseLayout({
-    title: { text: "Indice de charge mentale", x: 0.01 }, shapes: shapes,
-    margin: { l: 45, r: 10, t: 40, b: 75 },
+    margin: { l: 46, r: 14, t: 46, b: 78 },
+    shapes: [band(0, split, COLOR.lilac, 0.05), band(split, total, COLOR.cream, 0.04),
+             ...alertSpans(preds).map(([a, b]) => band(a, b, COLOR.red, 0.18)),
+             level(D.thresholds.on, COLOR.red), level(D.thresholds.off, COLOR.amber)],
     annotations: [
-      { x: split / 2, y: 1.04, text: "REPOS", showarrow: false, font: { size: 12 } },
-      { x: (split + total) / 2, y: 1.04, text: "TEST MULTITÂCHE", showarrow: false, font: { size: 12 } },
+      { x: split / 2, y: 1.06, text: "REPOS", showarrow: false, font: { size: 11, color: COLOR.muted } },
+      { x: (split + total) / 2, y: 1.06, text: "TEST MULTITÂCHE", showarrow: false, font: { size: 11, color: COLOR.muted } },
     ],
-    xaxis: { range: [0, total], title: { text: "temps (s)" }, gridcolor: "rgba(255,255,255,0.08)" },
-    yaxis: { range: [0, 1.08], gridcolor: "rgba(255,255,255,0.08)", fixedrange: true },
-    legend: { orientation: "h", y: -0.32 }, showlegend: true,
+    xaxis: { range: [0, total], title: { text: "temps (s)", font: { size: 12, color: COLOR.muted } },
+             gridcolor: "rgba(255,255,255,0.05)", tickfont: { size: 11, color: COLOR.muted }, zeroline: false },
+    yaxis: { range: [0, 1.1], gridcolor: "rgba(255,255,255,0.05)", fixedrange: true,
+             tickfont: { size: 11, color: COLOR.muted }, zeroline: false },
+    legend: { orientation: "h", y: -0.36, font: { size: 12, color: COLOR.muted } }, showlegend: true,
   }), PLOT_CONFIG);
 }
 
 // --- Bandeau et compteurs ---------------------------------------------------------
 function renderStatus(i, k) {
   const p = k > 0 ? D.predictions[k - 1] : null;
-  let color = COLOR.idle, text = "⏳ En attente des premières fenêtres de 4 s…";
-  if (p && p.alert) { color = COLOR.red; text = `🚨 ALERTE SURCHARGE — charge élevée maintenue depuis plus de ${D.thresholds.hold} s`; }
-  else if (p && p.smoothed >= D.thresholds.off) { color = COLOR.orange; text = "⚠️ Charge élevée — à surveiller"; }
-  else if (p) { color = COLOR.green; text = "✅ Charge normale"; }
-  const status = document.getElementById("status");
-  status.style.background = color; status.textContent = text;
+  let color = COLOR.muted, text = "En attente des premières fenêtres de 4 s…";
+  if (p && p.alert) { color = COLOR.red; text = `Alerte surcharge — charge élevée maintenue depuis plus de ${D.thresholds.hold} s`; }
+  else if (p && p.smoothed >= D.thresholds.off) { color = COLOR.amber; text = "Charge élevée — à surveiller"; }
+  else if (p) { color = COLOR.lilac; text = "Charge normale"; }
+  document.getElementById("status").style.borderLeftColor = color;
+  document.getElementById("status-dot").style.background = color;
+  document.getElementById("status-text").textContent = text;
   const t = i >= 0 ? D.times[i] : 0;
   document.getElementById("clock").textContent = `${fmtTime(t)} / ${fmtTime(D.total_sec)}`;
-  document.getElementById("phase").textContent = i < 0 ? "—" : (D.conditions[i] === "lo" ? "😌 Repos" : "🧩 Test multitâche");
+  document.getElementById("phase").textContent = i < 0 ? "—" : (D.conditions[i] === "lo" ? "Repos" : "Multitâche");
   document.getElementById("packets").textContent = `${i + 1} / ${N}`;
   document.getElementById("windows").textContent = k;
   document.getElementById("bar").style.width = `${(100 * (i + 1)) / N}%`;
@@ -299,15 +405,12 @@ function onPacket() {
   renderStatus(idx, k);
   brainDirty = true;
 }
+function renderAll() { shownPreds = -1; onPacket(); renderBrain(activityAt(idx, 1)); }
 function setPlaying(value) {
   playing = value && idx < N - 1;
-  const button = document.getElementById("play");
-  button.textContent = playing ? "⏸ Pause" : (idx >= 0 && idx < N - 1 ? "▶ Reprendre" : "▶ Démarrer");
+  document.getElementById("play").textContent = playing ? "❚❚ Pause" : (idx >= 0 && idx < N - 1 ? "▶ Reprendre" : "▶ Démarrer");
 }
-function reset() {
-  idx = -1; carry = 0; shownPreds = -1; setPlaying(false);
-  onPacket();
-}
+function reset() { idx = -1; carry = 0; shownPreds = -1; setPlaying(false); onPacket(); }
 function frame(now) {
   const dt = Math.min((now - previous) / 1000, 1); // onglet en arrière-plan : pas de rattrapage brutal
   previous = now;
@@ -326,12 +429,51 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+// --- En-tête : partage, police, plein écran -----------------------------------------
+const host = window.parent || window;
+function toast(message) {
+  const el = document.getElementById("toast");
+  el.textContent = message; el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 1800);
+}
+function applyFont(name) {
+  fontFamily = `"${name}", system-ui, sans-serif`;
+  document.documentElement.style.setProperty("--font", fontFamily);
+  try { localStorage.setItem("pensor-font", name); } catch (e) { /* stockage indisponible : sans gravité */ }
+  // On attend le téléchargement effectif de la police : Plotly mesure les textes au rendu.
+  Promise.all([400, 500].map(w => document.fonts.load(`${w} 16px "${name}"`)))
+    .catch(() => null).then(renderAll);
+}
+const fontList = document.getElementById("font-list");
+let savedFont = FONTS[0];
+try { savedFont = localStorage.getItem("pensor-font") || FONTS[0]; } catch (e) { /* idem */ }
+for (const name of FONTS) {
+  const label = document.createElement("label");
+  label.style.fontFamily = `"${name}", sans-serif`;
+  label.innerHTML = `<input type="radio" name="font" value="${name}" ${name === savedFont ? "checked" : ""}> ${name}`;
+  label.querySelector("input").onchange = () => applyFont(name);
+  fontList.appendChild(label);
+}
+document.getElementById("settings").onclick = e => { e.stopPropagation(); document.getElementById("font-menu").classList.toggle("open"); };
+document.addEventListener("click", e => {
+  if (!e.target.closest("#font-menu")) document.getElementById("font-menu").classList.remove("open");
+});
+document.getElementById("share").onclick = async () => {
+  try { await navigator.clipboard.writeText(host.location.href); toast("Lien de la démo copié"); }
+  catch (e) { toast(host.location.href); }
+};
+document.getElementById("fullscreen").onclick = () => {
+  const target = window.frameElement || document.documentElement;
+  const doc = target.ownerDocument;
+  if (doc.fullscreenElement) doc.exitFullscreen();
+  else (target.requestFullscreen ? target.requestFullscreen() : Promise.reject()).catch(() => toast("Plein écran indisponible ici"));
+};
+
 // Changer de sujet demande un nouveau calcul côté Python : on recharge la page Streamlit
 // avec ?subject=… (l'analyse de chaque sujet reste en cache sur le serveur).
 const subjectSelect = document.getElementById("subject");
 for (const s of D.subjects) subjectSelect.add(new Option(s, s, false, s === D.subject));
 subjectSelect.onchange = e => {
-  const host = window.parent || window;
   const url = new URL(host.location.href);
   url.searchParams.set("subject", e.target.value);
   host.location.href = url.toString();
@@ -340,6 +482,8 @@ document.getElementById("play").onclick = () => setPlaying(!playing);
 document.getElementById("reset").onclick = reset;
 document.getElementById("speed").onchange = e => { speed = Number(e.target.value); };
 document.getElementById("band").onchange = e => { band = e.target.value; brainDirty = true; };
+
+applyFont(savedFont);
 reset();
 requestAnimationFrame(frame);
 </script>

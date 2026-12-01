@@ -6,6 +6,7 @@ sur place, sans clignotement.
 
 from __future__ import annotations
 
+import base64
 import json
 from collections.abc import Sequence
 from pathlib import Path
@@ -26,6 +27,7 @@ from eeg_pipeline.config import (
 from eeg_pipeline.live import LiveUpdate
 
 TEMPLATE = Path(__file__).with_name("player.html")
+LOGO = Path(__file__).with_name("assets") / "pensor_logo.png"
 
 # Positions 2D des électrodes Emotiv EPOC (système 10-20), vue de dessus, nez en haut.
 ELECTRODE_XY: dict[str, tuple[float, float]] = {
@@ -103,4 +105,7 @@ def render_player(payload: dict) -> str:
     """Page HTML autonome du lecteur, données intégrées."""
     # « </ » échappé : une donnée ne doit jamais pouvoir fermer la balise <script>.
     data = json.dumps(payload, separators=(",", ":")).replace("</", "<\\/")
-    return TEMPLATE.read_text(encoding="utf-8").replace("__PAYLOAD__", data)
+    # Logo intégré en data URI : l'iframe n'a pas accès aux fichiers du dépôt.
+    logo = "data:image/png;base64," + base64.b64encode(LOGO.read_bytes()).decode()
+    html = TEMPLATE.read_text(encoding="utf-8").replace("__LOGO__", logo)
+    return html.replace("__PAYLOAD__", data)

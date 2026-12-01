@@ -1,0 +1,5 @@
+# Thème sombre imposé : le cerveau et les jauges sont dessinés pour un fond sombre.
+[theme]
+base = "dark"
+backgroundColor = "#0e1117"
+primaryColor = "#ff9f1c"

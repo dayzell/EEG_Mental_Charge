@@ -1,0 +1,2 @@
+# Utilisé par Streamlit Community Cloud : installe le paquet du dépôt avec le groupe « app ».
+.[app]

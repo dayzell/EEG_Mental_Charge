@@ -11,3 +11,6 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .ipynb_checkpoints/
+
+# Copie locale des fichiers STEW (la référence est sur R2)
+raw/

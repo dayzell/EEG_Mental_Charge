@@ -100,6 +100,20 @@ LGBM_PARAMS: dict[str, int | float] = {
 }
 LOGREG_MAX_ITER = 2000
 
+# --- Détection en direct (frontend) ---
+
+# En direct on n'a que le passé : le filtre tourne sur un tampon glissant, et chaque
+# fenêtre attend une marge après elle pour échapper aux effets de bord du filtre.
+LIVE_CONTEXT_SEC = 16
+LIVE_MARGIN_SEC = 2
+SMOOTHING_SEC = 30  # lissage de l'indice de charge
+ALERT_ON_THRESHOLD = 0.7
+ALERT_ON_HOLD_SEC = 60  # la charge lissée doit rester au-dessus du seuil aussi longtemps
+ALERT_OFF_THRESHOLD = 0.5  # hystérésis : seuil d'arrêt plus bas que le seuil de déclenchement
+ACTIVITY_WINDOW_SEC = 2  # signal utilisé pour l'activité affichée sur chaque électrode
+ACTIVITY_HISTORY_PACKETS = 60  # référence glissante pour normaliser cette activité
+SIGNAL_DISPLAY_SEC = 5  # durée de la bande de signal qui défile à l'écran
+
 # --- Répartition des sujets ---
 
 # Réservés à la démo et à l'évaluation finale : JAMAIS utilisés pour l'entraînement.

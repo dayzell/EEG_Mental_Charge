@@ -8,6 +8,8 @@ ne clignote.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import streamlit as st
 from player import build_payload, render_player
 
@@ -32,7 +34,8 @@ header[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecor
 
 st.set_page_config(
     page_title="pensor · Surcharge mentale",
-    page_icon="🧠",
+    # Symbole pensor dans l'onglet du navigateur.
+    page_icon=str(Path(__file__).with_name("assets") / "pensor_icon.png"),
     layout="wide",
     initial_sidebar_state="collapsed",
 )

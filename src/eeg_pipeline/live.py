@@ -7,7 +7,7 @@ Les features viennent de ``features.py``, exactement comme dans l'ETL.
 from __future__ import annotations
 
 from collections import deque
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -190,3 +190,11 @@ class LiveDetector:
             engagement_index=float(features["engagement_index"]),
             artifact=bool(features["artifact_flag"]),
         )
+
+
+def replay_session(
+    model: Any, feature_names: Sequence[str], packets: Iterable[tuple[str, int, np.ndarray]]
+) -> list[LiveUpdate]:
+    """Rejoue une séance complète, paquet par paquet, comme si elle arrivait en direct."""
+    detector = LiveDetector(model, feature_names)
+    return [detector.push(condition, seq, samples) for condition, seq, samples in packets]

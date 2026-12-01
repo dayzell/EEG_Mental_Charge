@@ -6,7 +6,13 @@ import pytest
 
 from eeg_pipeline import config
 from eeg_pipeline.features import feature_names
-from eeg_pipeline.live import ACTIVITY_BANDS, LiveDetector, OverloadAlert, RollingMean
+from eeg_pipeline.live import (
+    ACTIVITY_BANDS,
+    LiveDetector,
+    OverloadAlert,
+    RollingMean,
+    replay_session,
+)
 
 PACKETS_PER_SESSION = config.RECORDING_SEC
 
@@ -101,3 +107,12 @@ def test_update_carries_recent_filtered_signal() -> None:
     assert tail.shape == (config.SIGNAL_DISPLAY_SEC * config.FS, len(config.CHANNELS))
     # Filtré : l'offset d'environ 4 200 µV a disparu.
     assert abs(tail.mean()) < 5
+
+
+def test_replay_session_matches_packet_by_packet() -> None:
+    rng = np.random.default_rng(1)
+    shape = (config.SAMPLES_PER_PACKET, len(config.CHANNELS))
+    packets = [("lo", seq, 4200 + rng.normal(0, 10, size=shape)) for seq in range(10)]
+    updates = replay_session(ConstantModel(0.4), feature_names(), packets)
+    assert [u.seq for u in updates] == list(range(10))
+    assert sum(u.prediction is not None for u in updates) == 2

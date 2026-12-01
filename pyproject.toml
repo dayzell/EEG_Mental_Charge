@@ -21,8 +21,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.6"]
-# Frontend uniquement (pas installé sur Colab). st.fragment(run_every) exige 1.37+.
-app = ["streamlit>=1.37", "plotly>=5.20"]
+# Frontend uniquement (pas installé sur Colab). st.iframe : version testée 1.67.
+app = ["streamlit>=1.67"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

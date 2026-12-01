@@ -17,6 +17,7 @@ from eeg_pipeline.config import (
     ALERT_ON_HOLD_SEC,
     ALERT_ON_THRESHOLD,
     CHANNELS,
+    DEMO_SUBJECTS,
     FS,
     RECORDING_SEC,
     SAMPLES_PER_PACKET,
@@ -25,7 +26,6 @@ from eeg_pipeline.config import (
 from eeg_pipeline.live import LiveUpdate
 
 TEMPLATE = Path(__file__).with_name("player.html")
-PLAYER_HEIGHT = 1320  # hauteur de l'iframe Streamlit, en pixels
 
 # Positions 2D des électrodes Emotiv EPOC (système 10-20), vue de dessus, nez en haut.
 ELECTRODE_XY: dict[str, tuple[float, float]] = {
@@ -63,6 +63,7 @@ def build_payload(updates: Sequence[LiveUpdate], subject: str, metadata: dict) -
     bands = list(updates[0].activity)
     return {
         "subject": subject,
+        "subjects": list(DEMO_SUBJECTS),
         "channels": list(CHANNELS),
         "electrodes": [ELECTRODE_XY[c] for c in CHANNELS],
         "times": [u.time_sec for u in updates],

@@ -6,6 +6,7 @@
 <style>
   :root { --bg: #0e1117; --card: #161b26; --text: #e8eaf0; --muted: #8892b0; --accent: #ff9f1c; }
   * { box-sizing: border-box; }
+  html, body { overflow-x: hidden; }
   body { margin: 0; background: var(--bg); color: var(--text);
          font-family: "Source Sans Pro", "Segoe UI", system-ui, sans-serif; }
   .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 10px; }
@@ -31,6 +32,9 @@
 </head>
 <body>
 <div class="controls">
+  <label>Sujet
+    <select id="subject" title="Sujets de démo, jamais vus à l'entraînement"></select>
+  </label>
   <button id="play" class="primary">▶ Démarrer</button>
   <button id="reset">⟲ Recommencer</button>
   <label>Vitesse
@@ -173,7 +177,8 @@ const LOAD_STEPS = [
 ];
 function renderGauge(id, value, title, range, steps) {
   Plotly.react(id, [{
-    type: "indicator", mode: "gauge+number", value: value ?? range[0],
+    // Sans valeur : jauge vide, sans chiffre trompeur (0,00 ou −2,00).
+    type: "indicator", mode: value == null ? "gauge" : "gauge+number", value: value ?? range[0],
     number: { valueformat: ".2f", font: { size: 34 } }, title: { text: title, font: { size: 15 } },
     gauge: { axis: { range: range, tickcolor: COLOR.text }, bar: { color: COLOR.text, thickness: 0.25 },
              bgcolor: "rgba(255,255,255,0.05)", steps: steps || [] },
@@ -190,6 +195,14 @@ function renderGauges(k) {
 // --- Bande de signal --------------------------------------------------------------
 const SIGNAL_TRACE_HEIGHT = 0.45; // demi-hauteur d'une trace, en fraction de l'écart entre traces
 const SCALE_PERCENTILE = 0.98;    // amplitude de référence robuste aux pics isolés
+function renderSignalPlaceholder() {
+  Plotly.react("signal", [], baseLayout({
+    title: { text: "Signal EEG reçu (filtré 1–40 Hz)", x: 0.01 },
+    xaxis: { visible: false }, yaxis: { visible: false },
+    annotations: [{ text: "Le signal du casque défilera ici dès le démarrage", showarrow: false,
+                    xref: "paper", yref: "paper", x: 0.5, y: 0.5, font: { size: 16, color: "#8892b0" } }],
+  }), PLOT_CONFIG);
+}
 function renderSignal(i) {
   const fs = D.signal_fs;
   const end = (i + 1) * fs, start = Math.max(0, end - D.signal_window_sec * fs);
@@ -239,14 +252,14 @@ function renderTimeline(k) {
       line: { width: 3, color: "#ff9f1c", shape: "spline" }, name: "charge lissée (30 s)" },
   ], baseLayout({
     title: { text: "Indice de charge mentale", x: 0.01 }, shapes: shapes,
-    margin: { l: 45, r: 10, t: 40, b: 10 },
+    margin: { l: 45, r: 10, t: 40, b: 75 },
     annotations: [
       { x: split / 2, y: 1.04, text: "REPOS", showarrow: false, font: { size: 12 } },
       { x: (split + total) / 2, y: 1.04, text: "TEST MULTITÂCHE", showarrow: false, font: { size: 12 } },
     ],
     xaxis: { range: [0, total], title: { text: "temps (s)" }, gridcolor: "rgba(255,255,255,0.08)" },
     yaxis: { range: [0, 1.08], gridcolor: "rgba(255,255,255,0.08)", fixedrange: true },
-    legend: { orientation: "h", y: -0.25 },
+    legend: { orientation: "h", y: -0.32 }, showlegend: true,
   }), PLOT_CONFIG);
 }
 
@@ -281,7 +294,7 @@ function activityAt(i, blend) {
 }
 function onPacket() {
   const k = idx >= 0 ? predCount[idx] : 0;
-  if (idx >= 0) renderSignal(idx);
+  if (idx >= 0) renderSignal(idx); else renderSignalPlaceholder();
   if (k !== shownPreds) { renderGauges(k); renderTimeline(k); shownPreds = k; }
   renderStatus(idx, k);
   brainDirty = true;
@@ -293,7 +306,6 @@ function setPlaying(value) {
 }
 function reset() {
   idx = -1; carry = 0; shownPreds = -1; setPlaying(false);
-  Plotly.purge("signal");
   onPacket();
 }
 function frame(now) {
@@ -314,6 +326,16 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+// Changer de sujet demande un nouveau calcul côté Python : on recharge la page Streamlit
+// avec ?subject=… (l'analyse de chaque sujet reste en cache sur le serveur).
+const subjectSelect = document.getElementById("subject");
+for (const s of D.subjects) subjectSelect.add(new Option(s, s, false, s === D.subject));
+subjectSelect.onchange = e => {
+  const host = window.parent || window;
+  const url = new URL(host.location.href);
+  url.searchParams.set("subject", e.target.value);
+  host.location.href = url.toString();
+};
 document.getElementById("play").onclick = () => setPlaying(!playing);
 document.getElementById("reset").onclick = reset;
 document.getElementById("speed").onchange = e => { speed = Number(e.target.value); };

@@ -9,7 +9,7 @@ ne clignote.
 from __future__ import annotations
 
 import streamlit as st
-from player import PLAYER_HEIGHT, build_payload, render_player
+from player import build_payload, render_player
 
 from eeg_pipeline import config, dataset, train
 from eeg_pipeline.live import replay_session
@@ -18,7 +18,12 @@ from eeg_pipeline.simulator import split_packets
 # Sujet de démo dont l'alerte se déclenche nettement pendant le test (AUC démo = 1,00).
 DEFAULT_SUBJECT = "sub27"
 
-st.set_page_config(page_title="Détecteur de surcharge mentale", page_icon="🧠", layout="wide")
+st.set_page_config(
+    page_title="Détecteur de surcharge mentale",
+    page_icon="🧠",
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
 
 
 @st.cache_resource(show_spinner="Chargement du modèle depuis le data lake…")
@@ -43,19 +48,11 @@ def session_player(subject: str) -> str:
     return render_player(build_payload(updates, subject, metadata))
 
 
-def sidebar() -> str:
-    """Choix du sujet ; les commandes de lecture sont dans le lecteur lui-même."""
-    st.sidebar.title("🧠 Détecteur de charge")
-    subject = st.sidebar.selectbox(
-        "Sujet (jamais vu à l'entraînement)",
-        config.DEMO_SUBJECTS,
-        index=config.DEMO_SUBJECTS.index(DEFAULT_SUBJECT),
-    )
-    st.sidebar.caption(
-        "Le casque rejoue 2 min 30 de repos puis 2 min 30 de test multitâche. "
-        "Le modèle ne connaît pas ce sujet."
-    )
-    return subject
+def selected_subject() -> str:
+    """Sujet choisi dans le lecteur (transmis par l'URL ?subject=…), sinon celui par défaut."""
+    requested = st.query_params.get("subject", DEFAULT_SUBJECT)
+    # Valeur venue de l'URL : on n'accepte qu'un sujet de démo connu.
+    return requested if requested in config.DEMO_SUBJECTS else DEFAULT_SUBJECT
 
 
 def about(metadata: dict) -> None:
@@ -83,7 +80,11 @@ def about(metadata: dict) -> None:
 def main() -> None:
     """Point d'entrée de la page."""
     st.title("Détecteur de surcharge mentale en temps réel")
-    st.caption("EEG Emotiv EPOC · dataset STEW · pipeline R2 → Spark → LightGBM")
+    st.caption(
+        "EEG Emotiv EPOC · dataset STEW · pipeline R2 → Spark → LightGBM · "
+        "2 min 30 de repos puis 2 min 30 de test multitâche, "
+        "sur un sujet jamais vu à l'entraînement"
+    )
     try:
         _, metadata = load_model()
     except Exception as error:  # noqa: BLE001 — message clair plutôt qu'une trace brute
@@ -92,9 +93,10 @@ def main() -> None:
             f"`LAKE_MODE` et `R2_*`. Détail : {type(error).__name__}: {error}"
         )
         st.stop()
-    subject = sidebar()
+    subject = selected_subject()
     # Le HTML vient de notre propre gabarit et de nos calculs, jamais d'une saisie utilisateur.
-    st.iframe(session_player(subject), height=PLAYER_HEIGHT)
+    # height="content" : l'iframe prend la hauteur exacte du lecteur, sans barre de défilement.
+    st.iframe(session_player(subject), height="content")
     about(metadata)
 
 

@@ -35,6 +35,15 @@ DEFAULT_SUBJECT = "sub27"
 
 st.set_page_config(page_title="Détecteur de surcharge mentale", page_icon="🧠", layout="wide")
 
+# Streamlit grise les éléments pendant chaque rafraîchissement (data-stale) : à 2 Hz,
+# cela fait clignoter toute la page. On garde l'image précédente pleinement visible.
+NO_FLICKER_CSS = """
+<style>
+[data-stale="true"] { opacity: 1 !important; transition: none !important; }
+[data-testid="stStatusWidget"] { visibility: hidden; }
+</style>
+"""
+
 
 @st.cache_resource(show_spinner="Chargement du modèle depuis le data lake…")
 def load_model() -> tuple[object, dict]:
@@ -219,6 +228,7 @@ def about(metadata: dict) -> None:
 
 def main() -> None:
     """Point d'entrée de la page."""
+    st.markdown(NO_FLICKER_CSS, unsafe_allow_html=True)
     st.title("Détecteur de surcharge mentale en temps réel")
     st.caption("EEG Emotiv EPOC · dataset STEW · pipeline R2 → Spark → LightGBM")
     try:

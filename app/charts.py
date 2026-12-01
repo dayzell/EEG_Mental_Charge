@@ -46,6 +46,9 @@ BRAIN_COLORSCALE = [
 ZONE_GREEN, ZONE_ORANGE, ZONE_RED = "#2ecc71", "#f39c12", "#e74c3c"
 TEXT_COLOR = "#e8eaf0"
 BRAIN_Z_RANGE = 2.0  # échelle de couleur (écarts-types) : assez serrée pour voir bouger
+# Animation Plotly entre deux valeurs : l'aiguille et les halos glissent au lieu de sauter.
+# Plus courte que le rafraîchissement (0,5 s) pour ne jamais prendre de retard.
+SMOOTH_TRANSITION = {"duration": 400, "easing": "cubic-in-out"}
 GRID_SIZE = 70  # résolution de la carte interpolée (assez lisse, assez rapide)
 IDW_POWER = 2.5  # interpolation par inverse de la distance : plus grand = taches plus nettes
 SESSION_SPLIT_SEC = RECORDING_SEC  # fin du repos, début du test multitâche
@@ -151,7 +154,7 @@ def brain_figure(activity: np.ndarray, title: str) -> go.Figure:
     )
     axis = {"visible": False, "range": [-1.2, 1.2], "fixedrange": True}
     fig.update_layout(
-        **_base_layout(460, title={"text": title, "x": 0.5}),
+        **_base_layout(460, title={"text": title, "x": 0.5}, transition=SMOOTH_TRANSITION),
         shapes=_head_shapes(),
         showlegend=False,
         xaxis=axis,
@@ -182,7 +185,11 @@ def gauge_figure(
             },
         )
     )
-    fig.update_layout(**_base_layout(210, margin={"l": 25, "r": 25, "t": 50, "b": 5}))
+    fig.update_layout(
+        **_base_layout(
+            210, margin={"l": 25, "r": 25, "t": 50, "b": 5}, transition=SMOOTH_TRANSITION
+        )
+    )
     return fig
 
 

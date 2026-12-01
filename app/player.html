@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Manrope:wght@300;400;500;600&family=Sora:wght@300;400;500;600&family=Space+Grotesk:wght@300;400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
 <style>
   :root {
     --bg: #07070b; --panel: #0e0e14; --panel-2: #13131b; --border: #1f1f2a; --border-strong: #2c2c3a;
     --text: #f3efe9; --muted: #8b8a99; --lilac: #9d8fd9; --cream: #f4e3c3;
     --amber: #e8a85c; --red: #ef5b5b;
-    --font: "Outfit", system-ui, sans-serif;
+    --font: "Manrope", system-ui, sans-serif;
   }
   * { box-sizing: border-box; border-radius: 0 !important; }
   html, body { overflow-x: hidden; }
@@ -30,14 +30,6 @@
               border: 1px solid transparent; color: var(--muted); cursor: pointer; padding: 0; }
   .icon-btn:hover { border-color: var(--border-strong); color: var(--text); }
   .icon-btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.6; }
-  .menu { position: absolute; right: 40px; top: 40px; z-index: 10; background: var(--panel-2);
-          border: 1px solid var(--border-strong); padding: 12px; width: 250px; display: none; }
-  .menu.open { display: block; }
-  .menu h4 { margin: 0 0 8px; font-size: 11px; font-weight: 500; letter-spacing: 0.12em;
-             text-transform: uppercase; color: var(--muted); }
-  .menu label { display: flex; align-items: center; gap: 10px; padding: 7px 6px; cursor: pointer; font-size: 15px; }
-  .menu label:hover { background: rgba(255,255,255,0.04); }
-  .menu input { accent-color: var(--lilac); }
   .toast { position: fixed; top: 14px; right: 14px; background: var(--panel-2); border: 1px solid var(--border-strong);
            padding: 8px 14px; font-size: 13px; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
   .toast.show { opacity: 1; }
@@ -80,6 +72,9 @@
   .panel .title { position: absolute; top: 14px; left: 18px; font-size: 15px; z-index: 1; pointer-events: none; }
   .gauges { flex: 1 1 440px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
   .gauges .panel { height: 228px; margin-bottom: 0; }
+  /* Distingue les sorties du modèle des features calculées directement sur le signal. */
+  .model-tag { font-size: 12px; color: var(--lilac); }
+  .gauges .model-tag { display: block; margin-top: 2px; }
   .chart { position: absolute; inset: 0; }
 </style>
 </head>
@@ -92,13 +87,9 @@
     <button class="icon-btn" id="share" title="Copier le lien de la démo">
       <svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"/></svg>
     </button>
-    <button class="icon-btn" id="settings" title="Police d'affichage">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-    </button>
     <button class="icon-btn" id="fullscreen" title="Plein écran">
       <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
     </button>
-    <div class="menu" id="font-menu"><h4>Police</h4><div id="font-list"></div></div>
   </div>
 </div>
 
@@ -146,14 +137,14 @@
     <div class="title">Activité cérébrale en direct</div><div class="chart" id="brain"></div>
   </div>
   <div class="gauges">
-    <div class="panel"><div class="title">Charge instantanée</div><div class="chart" id="g_load"></div></div>
-    <div class="panel"><div class="title">Charge lissée (30 s)</div><div class="chart" id="g_smooth"></div></div>
+    <div class="panel"><div class="title">Charge instantanée <span class="model-tag">(Modèle LightGBM)</span></div><div class="chart" id="g_load"></div></div>
+    <div class="panel"><div class="title">Charge lissée (30 s) <span class="model-tag">(Modèle LightGBM)</span></div><div class="chart" id="g_smooth"></div></div>
     <div class="panel"><div class="title">Theta frontal / Alpha postérieur</div><div class="chart" id="g_theta"></div></div>
     <div class="panel"><div class="title">Indice d'engagement β/(α+θ)</div><div class="chart" id="g_engagement"></div></div>
   </div>
 </div>
 <div class="panel" style="height: 320px;"><div class="title">Signal EEG reçu · filtré 1 – 40 Hz</div><div class="chart" id="signal"></div></div>
-<div class="panel" style="height: 310px;"><div class="title">Indice de charge mentale</div><div class="chart" id="timeline"></div></div>
+<div class="panel" style="height: 310px;"><div class="title">Indice de charge mentale <span class="model-tag">(Modèle LightGBM)</span></div><div class="chart" id="timeline"></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -165,7 +156,7 @@ const COLOR = { text: "#f3efe9", muted: "#8b8a99", lilac: "#9d8fd9", cream: "#f4
 // Presque noir au calme, puis violet et crème quand l'activité monte (charte pensor).
 const BRAIN_SCALE = [[0, "#0b0a10"], [0.4, "#17151f"], [0.58, "#3b3163"],
                      [0.76, "#8e7cd0"], [0.9, "#dccbef"], [1, "#f8ead2"]];
-const FONTS = ["Outfit", "Manrope", "Sora", "Space Grotesk", "Plus Jakarta Sans"];
+const FONT = "Manrope";
 const Z_RANGE = 2.0;        // échelle de couleur du cerveau, en écarts-types
 const GRID = 70;            // résolution de la carte interpolée
 const IDW_POWER = 2.5;      // inverse de la distance : plus grand = taches plus nettes
@@ -173,7 +164,7 @@ const BRAIN_FPS = 15;       // le cerveau est redessiné en continu, sans sature
 const BLEND_PACKETS = 0.35; // fondu d'une seconde à la suivante sur ce tiers de paquet
 const PLOT_CONFIG = { displayModeBar: false, responsive: true };
 const SMOOTH = { duration: 400, easing: "cubic-in-out" };
-let fontFamily = FONTS[0];
+const fontFamily = `"${FONT}", system-ui, sans-serif`;
 
 // --- Carte interpolée : poids calculés une seule fois -----------------------------
 const xs = Array.from({ length: GRID }, (_, i) => -1.05 + (2.1 * i) / (GRID - 1));
@@ -429,35 +420,13 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-// --- En-tête : partage, police, plein écran -----------------------------------------
+// --- En-tête : partage, plein écran -----------------------------------------
 const host = window.parent || window;
 function toast(message) {
   const el = document.getElementById("toast");
   el.textContent = message; el.classList.add("show");
   setTimeout(() => el.classList.remove("show"), 1800);
 }
-function applyFont(name) {
-  fontFamily = `"${name}", system-ui, sans-serif`;
-  document.documentElement.style.setProperty("--font", fontFamily);
-  try { localStorage.setItem("pensor-font", name); } catch (e) { /* stockage indisponible : sans gravité */ }
-  // On attend le téléchargement effectif de la police : Plotly mesure les textes au rendu.
-  Promise.all([400, 500].map(w => document.fonts.load(`${w} 16px "${name}"`)))
-    .catch(() => null).then(renderAll);
-}
-const fontList = document.getElementById("font-list");
-let savedFont = FONTS[0];
-try { savedFont = localStorage.getItem("pensor-font") || FONTS[0]; } catch (e) { /* idem */ }
-for (const name of FONTS) {
-  const label = document.createElement("label");
-  label.style.fontFamily = `"${name}", sans-serif`;
-  label.innerHTML = `<input type="radio" name="font" value="${name}" ${name === savedFont ? "checked" : ""}> ${name}`;
-  label.querySelector("input").onchange = () => applyFont(name);
-  fontList.appendChild(label);
-}
-document.getElementById("settings").onclick = e => { e.stopPropagation(); document.getElementById("font-menu").classList.toggle("open"); };
-document.addEventListener("click", e => {
-  if (!e.target.closest("#font-menu")) document.getElementById("font-menu").classList.remove("open");
-});
 document.getElementById("share").onclick = async () => {
   try { await navigator.clipboard.writeText(host.location.href); toast("Lien de la démo copié"); }
   catch (e) { toast(host.location.href); }
@@ -476,15 +445,22 @@ for (const s of D.subjects) subjectSelect.add(new Option(s, s, false, s === D.su
 subjectSelect.onchange = e => {
   const url = new URL(host.location.href);
   url.searchParams.set("subject", e.target.value);
-  host.location.href = url.toString();
+  // L'iframe de st.iframe est « sandboxée » sans allow-top-navigation : elle n'a pas le
+  // droit de changer l'adresse de la page Streamlit. Elle est en revanche de même origine,
+  // donc on fait exécuter la navigation par la page Streamlit elle-même.
+  const script = host.document.createElement("script");
+  script.textContent = `window.location.assign(${JSON.stringify(url.toString())});`;
+  host.document.head.appendChild(script);
 };
 document.getElementById("play").onclick = () => setPlaying(!playing);
 document.getElementById("reset").onclick = reset;
 document.getElementById("speed").onchange = e => { speed = Number(e.target.value); };
 document.getElementById("band").onchange = e => { band = e.target.value; brainDirty = true; };
 
-applyFont(savedFont);
 reset();
+// Plotly mesure les textes au rendu : on redessine une fois Manrope réellement chargée.
+Promise.all([400, 500].map(w => document.fonts.load(`${w} 16px "${FONT}"`)))
+  .catch(() => null).then(renderAll);
 requestAnimationFrame(frame);
 </script>
 </body>
